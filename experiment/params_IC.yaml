@@ -1,0 +1,91 @@
+# @package _global_
+
+core:
+  hardware:
+    visible_gpus: [0]
+
+defaults:
+  - override /inputs: 
+    - load_ncdf
+  - override /processes: 
+    - data_assimilation
+    - iceflow
+inputs:
+  load_ncdf:
+    exp_id: Austfonna #Devo ,HR
+    input_file: /home/joachim/IGM3-Itmix/to_transfer/for_git/${inputs.load_ncdf.exp_id}/data/Data_thkinit.nc
+processes:
+  iceflow:
+    numerics:
+      Nz: 10
+    physics:
+      init_slidingco: 0.045
+      init_arrhenius: 78
+    emulator: 
+      pretrained: false
+      retrain_freq: 100
+      warm_up_it: 0
+      nbit_init: 1000
+      lr_init: 0.001
+      lr: 0.001
+      lr_decay: 1.0
+      nbit: 500
+      network: 
+        nb_layers: 6
+        nb_out_filter: 32
+        conv_ker_size: 3
+  data_assimilation:
+    control_list: 
+      - thk
+      - slidingco
+      - usurf
+    cost_list:
+      - velsurf
+      - icemask
+      - thk
+      - usurf
+      - volume_init
+      - divfluxfcz
+    optimization:
+      nbitmax: 1500
+      step_size: 1.0
+      retrain_iceflow_model: true
+      fix_opti_normalization_issue: true
+      obstacle_constraint: ['reproject']
+      step_size_decay: 1.0
+#     sole_mask: True
+      pertubate: false
+      init_zero_thk: false
+      optimizer_epsilon: 1.0e-07
+      optimizer_clipnorm: 10000000.0
+      method: ADAM
+      sole_mask: false
+    fitting:
+      velsurfobs_std: 0.05
+      thkobs_std: 1.0
+      usurfobs_std: 10
+      divfluxobs_std: 0.1
+      volobsprop_std: 0.01
+      log_slidingco: True
+      velsurfobs_thr: 10.0
+    regularization:
+      thk: 1.e+6
+      slidingco: 1.e+10
+      smooth_anisotropy_factor: 1.0
+      convexity_weight: 0.0
+      to_regularize: topg
+    scaling:
+      thk: 1.0
+      slidingco: 1.e-7
+    output:
+      plot2d_live: true
+      vars_to_save:
+        - usurf
+        - thk
+        - slidingco
+        - velbase_mag
+        - velsurf_mag
+        - velsurfobs_mag
+        - divflux
+        - icemask
+        - arrhenius

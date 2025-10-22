@@ -1,0 +1,95 @@
+# @package _global_
+core:
+  url_data: ''
+  check_compat_params: False
+  hardware:
+    visible_gpus: 
+      - ${core.hardware.gpu_id}   # <- this evaluates to [0], [1], etc.
+    gpu_id: 0
+    
+defaults:
+  - override /inputs: 
+    - load_ncdf
+  - override /processes: 
+    - data_assimilation
+    - iceflow
+inputs:
+  load_ncdf:
+    exp_id: Synthetic1 #2,3, Unteraar, Tasman
+    input_file: /home/joachim/IGM3-Itmix/to_transfer/for_git/${inputs.load_ncdf.exp_id}/data/Data_thkinit.nc
+
+processes:
+  iceflow:
+#    numerics:
+#      Nz: 2
+    physics:
+      init_slidingco: 0.01
+      init_arrhenius: 78
+    emulator: 
+#      pretrained: false
+      retrain_freq: 100
+      warm_up_it: 0
+      nbit_init: 1000
+      lr_init: 0.001
+      lr: 0.001
+      lr_decay: 1.0
+      nbit: 500
+      network: 
+        nb_layers: 8
+        nb_out_filter: 32
+        conv_ker_size: 3
+  data_assimilation:
+    control_list: 
+      - thk
+      - slidingco
+      - usurf
+    cost_list:
+      - velsurf
+      - icemask
+      - thk
+      - usurf
+      - volume_init
+      - divfluxfcz
+    optimization:
+      nbitmax: 1500
+      step_size: 1.0
+      retrain_iceflow_model: true
+      fix_opti_normalization_issue: true
+      obstacle_constraint: ['reproject']
+      step_size_decay: 1.0
+#     sole_mask: True
+      pertubate: False
+      init_zero_thk: false
+#      optimizer_epsilon: 1.0e-07
+#      optimizer_clipnorm: 10000000.0
+#      method: ADAM
+#      sole_mask: false
+    fitting:
+      velsurfobs_std: 0.2
+      thkobs_std: 0.1
+      usurfobs_std: 1.0
+      divfluxobs_std: 0.1
+      volobsprop_std: 0.0001
+      log_slidingco: True
+      velsurfobs_thr: 10.0
+    regularization:
+      thk: 5.0e+8
+      slidingco: 1.0e+10
+      smooth_anisotropy_factor: 1.0
+      convexity_weight: 0.0
+      to_regularize: topg
+    scaling:
+      thk: 1
+      slidingco: 1.e-7
+    output:
+      plot2d_live: true
+      vars_to_save:
+        - usurf
+        - thk
+        - slidingco
+        - velbase_mag
+        - velsurf_mag
+        - velsurfobs_mag
+        - divflux
+        - icemask
+        - arrhenius
